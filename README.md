@@ -1,300 +1,156 @@
 # Canvas Drawing
 
-Canvas Drawing gives ordinary Obsidian Canvas native drawing, sandboxed web
-surfaces and reproducible Jupyter research. Its Codex chat follows the active
-Obsidian note, file, graph, image or Canvas. Canvas keeps its own cards, edges,
-camera, selection, history and file as the single board runtime.
+**Draw freely. Connect live elements. Let Codex see the result.**
 
-Target runtime: Obsidian `1.12.7`, Advanced Canvas `6.5.0`, iPadOS and desktop.
+![Canvas Drawing showing interactive elements, native edges, Apple Pencil ink, and the same board on iPad and Mac](docs/assets/canvas-drawing-overview.png)
 
-## Install
+Canvas Drawing adds ink, precise shapes, animated SVG and interactive web
+elements to ordinary Obsidian Canvas. Codex can see and edit the same board;
+Jupyter can run beside it. Obsidian still owns the cards, edges, camera,
+selection, movement, resize, history, Undo and the `.canvas` file.
 
-Canvas Drawing requires [Advanced Canvas 6.5.0](https://obsidian.md/plugins?id=advanced-canvas).
-Obsidian does not install plugin dependencies automatically, so install and
-enable Advanced Canvas first.
+Requires [Advanced Canvas 6.5.0](https://obsidian.md/plugins?id=advanced-canvas).
+Built for Obsidian `1.12.7+`, desktop and iPad.
 
-Until Canvas Drawing reaches the Community directory:
+## What you can do
 
-1. Download `main.js`, `manifest.json` and `styles.css` from the
-   [latest release](https://github.com/AmirTlinov/obsidian-canvas-drawing/releases/latest).
-2. Put the three files in `<vault>/.obsidian/plugins/canvas-drawing/`.
-3. Enable **Canvas Drawing** in **Settings → Community plugins**.
+- **Draw directly on Canvas.** Use Apple Pencil, mouse, pen, marker, shapes,
+  arrows, connectors, dimensions and scientific helpers.
+- **Build explanations that move.** Place standalone HTML, CSS, JavaScript or
+  TypeScript elements on the board and pass explicit state through native
+  Canvas edges.
+- **Use SVG as a first-class drawing.** Insert complete vector compositions and
+  declarative SVG animations, then move, resize, group and undo them like any
+  other drawing.
+- **Work with Codex in Obsidian.** The right-sidebar chat follows the active
+  note, file, graph, image or Canvas and can inspect both its data and its
+  visible result.
+- **Move between iPad and Mac.** Draw locally with Pencil on iPad while the Mac
+  owns optional Codex and Jupyter processes. The shared `.canvas` remains the
+  durable document.
+- **Keep knowledge structure visible.** Drop a folder to create one named Canvas
+  group, or show resolved wikilinks as faint background connections without
+  turning them into semantic Canvas edges.
 
-Once the directory listing is live, search for **Canvas Drawing** in Community
-plugins. If Advanced Canvas is absent or has another version, Canvas Drawing
-leaves the board untouched and tells you which dependency to install.
+## Draw directly on the board
 
-## Access and privacy
+![A selected Apple Pencil stroke with Canvas Drawing's compact contextual tools](docs/assets/canvas-drawing-tools.png)
 
-Canvas Drawing has no analytics or telemetry. Its optional advanced features
-cross these explicit local boundaries:
+Touch keeps its normal Canvas job: two fingers pan and pinch to zoom. Pencil or
+mouse belongs to the selected drawing tool. A finished gesture creates one
+native Canvas history step, and a selected drawing receives one compact set of
+controls for color, stroke, geometry and transform.
 
-- **Codex:** on desktop the plugin starts your installed `codex app-server`
-  process in the vault root. Codex uses your existing OpenAI sign-in and its own
-  network connection. The plugin declines shell commands and file changes
-  outside the active Obsidian file; the local Codex process still runs with the
-  operating-system permissions of your account.
-- **Jupyter:** the plugin discovers or starts an authenticated Jupyter Server
-  bound to loopback only. You own `pyproject.toml`, `uv.lock` and `.venv`; the
-  plugin never installs, removes or synchronizes Python packages. Connecting a
-  notebook registers that ready `.venv` as a user-level Jupyter kernelspec.
-- **Files outside the vault:** pasted and dropped chat images are copied to an
-  operating-system temporary folder and removed when the plugin unloads. The
-  plugin also reads the installed Codex/Jupyter executables and the user-level
-  kernelspec location described above.
-- **Local network:** the optional iPad bridge uses an approved, authenticated
-  WebRTC connection to the Mac. Its public connection descriptor may sync with
-  the vault; Codex credentials, Jupyter tokens and processes remain on the Mac.
-- **Web surfaces:** interactive cards run in sandboxed iframes without
-  same-origin, Node or Obsidian privileges. Their own HTML may still request a
-  remote resource if its author puts that URL in the document.
+Drawings can stay free on the board or become real children of a native card.
+A card-owned drawing moves, clips, copies, duplicates and undoes with that card;
+dragging it back outside detaches it again. Groups remain one direct-manipulation
+unit until you enter a member for focused editing.
 
-## System shape
+## Build live explanations
 
-```text
-One synced Obsidian vault
-|
-+-- iPad Obsidian
-|   +-- ordinary Canvas + the same Canvas Drawing tools
-|   +-- Pencil ink committed to the ordinary .canvas
-|   +-- Codex chat
-|   `-- Jupyter and web surfaces
-+-- Mac Obsidian
-|   +-- the same Canvas, drawing, Codex, Jupyter and web surfaces
-|   `-- local Codex and Jupyter process owner
-`-- trusted local peer connection
-    |-- immediate Canvas interaction
-    `-- authenticated compute; secrets and processes stay on Mac
-```
+A web element is an ordinary Canvas node whose visible surface is backed by
+inline or file-based HTML, CSS and JavaScript or TypeScript. Its named ports
+receive and emit JSON through routes declared on native Canvas edges. Selecting
+the node gives its controls the pointer; leaving it returns the pointer to
+Canvas.
 
-Human drawing mutations use one `DrawingWorkspace` transaction and one native
-Canvas history snapshot. Agents edit the same ordinary `.canvas` with
-`apply_patch`; each externally loaded file version becomes one native history
-snapshot and therefore yields to the usual Undo. `src/host/advanced-canvas-host.ts`
-is the only adapter for private Advanced Canvas APIs.
+This keeps one clear owner for every action. The web surface owns sliders,
+buttons and local state. Obsidian owns movement, resize, stacking, duplication,
+semantic edges and Undo. Sandboxed web elements receive no Node, Obsidian or
+same-origin privileges.
 
-Dragging one vault folder onto Canvas keeps Obsidian's native drop and file
-cards, then places those cards in one ordinary Canvas group named after the
-folder. The whole drop is one native history step, including an empty folder.
+For a self-contained illustration or animation, use a drawing with
+`type: "svg"`. Its SVG source owns the internal picture and timeline; the usual
+Canvas Drawing bounds own its position, size and rotation. JavaScript-driven
+interaction belongs to a sandboxed web element instead.
 
-File cards can also show Obsidian's resolved internal links as faint dashed
-lines behind the board. The `File links` button in the left rail remembers one
-global visibility preference. Metadata Cache remains the source of link truth,
-so edits and renames update the projection live while explicit Canvas edges
-keep their semantic role and the `.canvas` document and Undo stay unchanged.
+## Work with Codex in the same view
 
-## Codex chat
+![The native Codex sidebar explaining the active Canvas while the board remains visible](docs/assets/canvas-drawing-codex.png)
 
-Codex lives in one native right-sidebar leaf and follows the subject in the main
-Obsidian workspace. A Markdown selection, current line and document; another
-text file; the global or local graph; an image; or a Canvas selection becomes
-the fresh context of the next message. Focusing the chat keeps the last content
-leaf as the subject, so writing a prompt never makes the chat inspect itself.
-`Open Codex chat` opens the same leaf from the command palette.
+Codex lives in one right-sidebar leaf and keeps the last content leaf as its
+subject. A Markdown selection, current line, text file, graph, image or Canvas
+selection becomes fresh context for the next message. Canvas turns include the
+saved JSON, revision, viewport, exact selection and a settled image of the live
+surface, so Codex can detect clipping, overlap and empty space instead of
+guessing from coordinates alone.
 
-The header switches between independent conversations and `+` starts another
-one. `/compact` compresses the active Codex thread while keeping the
-conversation; `/clear` gives that chat a fresh thread and empty transcript.
-Images can be chosen, pasted or dropped into the composer. User images and a
-settled capture of the active view enter the turn as real `localImage` inputs,
-so Codex can inspect the pixels the person is pointing at rather than guessing
-from a filename.
+Create independent conversations from the chat header. Drop, paste or choose
+images in the composer. `/compact` shortens the active Codex thread while
+keeping the conversation; `/clear` starts that chat with an empty thread. A
+clear request to edit the active note or Canvas may apply one patch to that
+exact file, which enters ordinary Canvas history as one undoable version.
 
-Every turn also receives a versioned application context. Markdown contributes
-the saved file, selection, cursor and current document. Graph contributes its
-view state and visible topology. Canvas contributes its persisted JSON,
-revision, viewport, exact native/drawing selection and a direct capture of the
-live surface. This makes JSON the truth about Canvas geometry and pixels the
-truth about clipping, overlap, spacing, labels and interactive controls.
+## One document on iPad and Mac
 
-Codex starts read-only and answers from the conclusion before unfolding the
-mechanism. A clear request to edit the active text file or Canvas may propose
-one `apply_patch`; the plugin approves only that exact subject while it still
-owns the turn. A Canvas patch passes through the ordinary external-file reload,
-becomes one native history snapshot and receives a second settled image in the
-same turn. Selection, camera, resize and Cmd/Ctrl+Z remain native Obsidian
-behavior.
+The vault travels through Obsidian Sync or an iCloud Drive vault. Immediate
+Pencil points and view presence can cross an approved, encrypted WebRTC link,
+while the complete `.canvas` remains the durable fallback and source of truth.
+`Follow peer view` is an explicit local choice: content stays shared, while
+camera and selection follow only on a device where the toggle is active.
 
-The Canvas branch of the same contract exposes every supported stroke, marker,
-shape, first-class SVG, connector, dimension and angle, including card-owned drawings. It also
-exposes inline HTML/CSS and JavaScript or TypeScript web surfaces with explicit
-native-edge routes. Standalone headings, captions and formulas remain ordinary
-Obsidian text nodes; static compositions share one `groupId`; independently
-interactive controls use `presentation: "widget"` while the native node keeps
-movement, resize, stacking, semantic edges and Undo.
-
-On desktop the feature discovers the locally installed `codex` executable from
-`PATH`, the user's standard local bin, Homebrew or the desktop app bundle, then
-uses `codex app-server` over stdio. On iPad the same chat contract calls that
-already-authorized Mac process through the vault's trusted compute channel.
-Codex auth remains on Mac, while plugin data stores only ordered chat titles,
-thread IDs and the active chat ID.
-See [`docs/contracts/agent.md`](docs/contracts/agent.md).
-
-## Drawing
-
-The iPad opens the ordinary Canvas with the same Canvas Drawing toolbar. Touch
-remains with native Canvas navigation,
-while Pencil and mouse enter the drawing tools. Real coalesced Pencil samples
-form the saved stroke; predicted samples shorten the visible tip delay and are
-discarded before the transaction is committed. Pen and Marker keep ownership
-of the Pencil contact when it crosses an existing drawing, so repeated strokes
-build hatching instead of selecting or moving the previous line.
-
-On iPad the left rail uses the same raised control groups as Canvas. Choosing a
-tool keeps its parameters folded; tapping that selected tool again toggles one
-horizontal touch-sized strip. A stationary two-finger tap steps native Undo and
-a three-finger tap steps Redo; holding the same chord repeats the action. Moving
-fingers remain the ordinary Canvas pan and zoom gesture.
-
-The left rail provides select, pen/marker, shapes, lines/connectors, dimensions
-and scientific helpers. Drawing and native selection are exclusive: a drawing
-click clears native selection, while a native card or edge clears drawings. A
-blank-space marquee selects drawings only when it encloses no native card;
-otherwise its result belongs to Obsidian. Native cards keep their own resize
-behavior. Visual connectors
-may bind to drawing elements or native cards; native Canvas edges remain the
-semantic relationship owner.
-
-Every form in the single `Shape` picker is parametric. The ordinary selection
-frame still owns size and rotation, while accent handles edit the construction
-of the selected form itself. Rectangles, diamonds, triangles and polygons have
-real corner rounding; all three triangle points move independently; Polygon
-changes side count as well as inset; Parallelogram slants on both axes; Ellipse
-and Arc can carry many concentric rings; Cylinder gains internal cylindrical
-levels; Cycle reverses direction; Axis has independent X/Y ends; and Brace is
-vertical by default with adjustable depth, center, orientation and curly or
-square silhouette. Exact properties exposes the same values through live
-sliders; every numeric caption can also be dragged left or right (`Shift` is
-faster, `Alt` is finer), while clicking the input still allows an exact typed
-value. A continuous gesture previews immediately but adds only one Canvas
-history entry when it ends.
-
-Rectangle is the only rectangular creation tool: its corner point spans the
-whole range from sharp to fully rounded, so a second rounded preset would only
-duplicate the same form.
-
-Transform keeps X/Y/W/H/rotation in one compact row. Wave uses a repeat stepper and a live base Phase slider, then
-offers the nested `1/2`, `1/4` and `1/8` levels through one compact selector.
-The shared Strength and Shift sliders edit the selected level, so
-each smaller wave can have its own amplitude and move independently along the
-larger period without turning the panel into a mixer. Three direct points stay
-on the visible waveform: drag one vertically for strength or horizontally for
-shift. Brace switches between a recognisable curly brace and a square bracket
-without introducing a separate tool.
-
-Dropping an unbound drawing element into a native card makes it a real child of
-that card rather than an overlapping object. The child moves, clips, saves,
-undoes, copies and duplicates with its card, remains directly selectable over
-the card content, and detaches again by an ordinary drag outside. Drawing
-selections also participate in the expected Canvas vocabulary: Ctrl/Option-drag,
-copy/cut/paste, Cmd/Ctrl+D, arrows, Delete, Escape and Select All.
-
-A selected straight line begins with one curve handle at `1/2`. Moving it
-reveals `1/4` and `3/4`; refining either interval reveals its `1/8` handles and
-continues recursively. Each refinement is smooth and local, so lines and
-arrows can be shaped into waves without converting them to freehand paths.
-
-Drawing groups use their existing shared `groupId` as one direct-manipulation
-unit. A click selects the complete composition for movement, resize, duplicate
-and Undo. Double-click or Enter focuses one member in place; Escape restores the
-whole group selection.
-
-A complex illustration or visual animation can be one ordinary `type: "svg"` drawing.
-Its complete declarative `<svg>` source owns the internal vector picture while
-the usual drawing bounds and rotation own its place on the board. The result
-moves, resizes, groups, enters cards, exports and undoes like every other
-drawing. Local definitions and animation timelines are isolated per element.
-Native declarative SVG animation runs directly on the board; user input,
-mutable state, computation and JavaScript belong to sandboxed `canvas-web`. A person can copy SVG markup and
-run `Insert SVG from clipboard`; Codex writes exactly the same schema into the
-ordinary `.canvas`.
-
-Contracts:
-
-- [`docs/contracts/drawing-format.md`](docs/contracts/drawing-format.md)
-- [`docs/contracts/host.md`](docs/contracts/host.md)
-- [`docs/contracts/web-embed.md`](docs/contracts/web-embed.md)
-
-## Interactive web cards
-
-A native text card can carry a compact inline `canvas-web` declaration. A
-native file card can point to an `.html` owner and declare separate CSS plus a
-JavaScript or TypeScript entry. Native edges can explicitly route JSON between
-the surfaces' named ports, including reverse routes, fan-out, transient events
-and state that survives a surface hot reload. File-backed CSS keeps its own
-relative URL base, and live surfaces follow Obsidian theme changes without
-losing their DOM state. The plugin reads the sources into
-`sandbox="allow-scripts"` iframes without `allow-same-origin`, Node or Obsidian
-APIs. Selecting a card enters its controls; deselecting returns pointer input
-to Canvas. Move, resize, visible semantic topology, duplication and history
-remain native Canvas behavior. See the web contract for the node, edge and
-runtime forms.
+Codex credentials, Jupyter tokens and local processes stay on the Mac. After
+the Mac owner approves an iPad once, the iPad can reuse that trusted connection.
+Canvas, Pencil and local web elements continue to work when the Mac is absent.
 
 ## Jupyter research
 
-Notebook cards are backed by real `.ipynb` files and one Jupyter session.
-The notebook surface exposes narrative, code, outputs, provenance and trust.
-The Python environment belongs to the user: from the research folder, prepare
-`pyproject.toml`, `uv.lock` and `.venv` with `ipykernel` and `ipywidgets`, then
-choose **Notebook: Connect Python environment**. Canvas Drawing only validates
-the files, registers the ready kernel and records the lock hash; package
-changes stay in the user's terminal or chosen environment manager. Jupyter,
-Yjs, Lumino, ipywidgets and Plotly load only when an `.ipynb` view, notebook
-card or notebook command actually needs them; one process-stable
-development sidecar supplies that runtime across desktop plugin reloads; the
-Community build carries the same lazy module inside `main.js`. On iPad Jupyter's
-HTTP and kernel WebSocket protocols travel through the trusted Mac channel, so
-the server token and Python environment stay on the Mac. See
-[`docs/contracts/notebook.md`](docs/contracts/notebook.md).
+Notebook cards are backed by real `.ipynb` files and one Jupyter session. The
+plugin discovers or starts an authenticated loopback server and connects a
+Python environment that you prepared; it never installs, removes or
+synchronizes Python packages. Jupyter, Yjs, Lumino, ipywidgets and Plotly load
+only when a notebook view, card or command needs them.
 
-One possible user-run setup is:
+From the research folder, prepare `pyproject.toml`, `uv.lock` and `.venv` with
+`ipykernel` and `ipywidgets`, then choose **Notebook: Connect Python
+environment**. See the [notebook contract](docs/contracts/notebook.md) for the
+complete ownership and trust model.
 
-```bash
-uv init                       # only when the folder has no pyproject.toml
-uv add ipykernel ipywidgets
-uv sync --locked
-uv tool install jupyter       # only when `jupyter` is not already on PATH
-```
+## Install
 
-These commands are documentation, not plugin behavior.
+1. Install and enable
+   [Advanced Canvas 6.5.0](https://obsidian.md/plugins?id=advanced-canvas).
+2. Download `main.js`, `manifest.json` and `styles.css` from the
+   [latest Canvas Drawing release](https://github.com/AmirTlinov/obsidian-canvas-drawing/releases/latest).
+3. Put the three files in `<vault>/.obsidian/plugins/canvas-drawing/`.
+4. Enable **Canvas Drawing** in **Settings → Community plugins**.
 
-## iPad and Mac
+Obsidian does not install plugin dependencies automatically. If Advanced
+Canvas is missing or has another version, Canvas Drawing leaves the board
+untouched and explains which dependency it expects.
 
-The vault itself is unified by Obsidian Sync or an iCloud Drive vault. Canvas
-Drawing keeps the ordinary `.canvas` as the one board owner. One dedicated,
-ordered WebRTC peer channel projects coalesced Pencil points, active drawing
-gestures, native card bounds, camera and selection. These projections are
-pointer-transparent and create neither history nor autosave work on the other
-device. A finished drawing action returns to `CanvasSession`; finished native
-card bounds return to `AdvancedCanvasHost`; those existing owners create one
-ordinary Canvas history snapshot and immediate save. Freehand keeps its compact
-point-delta form, so Apple Pencil latency and traffic stay as small as before.
+## Access and privacy
 
-`Follow peer view` is an explicit local toggle in the drawing rail. Content is
-always synchronized, while camera and selection follow only on a device where
-that toggle is active. Applied peer presentation is suppressed at the host
-boundary, so two devices cannot bounce the same camera or selection event back
-and forth. The complete `.canvas` channel remains the durable fallback for
-closed boards, unknown JSON fields and actions larger than the bounded peer
-channel. Its revision is derived from canonical JSON, so whitespace and object
-key order cannot create a false conflict; cloud sync remains the durable vault
-convergence path.
-Obsidian's Community Plugin installer materializes `main.js` on each device,
-and that device activates it at plugin load or reload; the shared vault then
-carries documents, settings and the public runtime descriptor. The plugin
-publishes the Mac's public local runtime descriptor in its normal synced settings. An iPad
-discovers it automatically, asks the Mac owner for approval once, then reuses an
-encrypted WebRTC peer connection for Canvas interaction, durable versions,
-Codex and Jupyter.
-After first discovery, the iPad retains that validated public descriptor
-locally, so a racing settings copy cannot erase an otherwise healthy bridge.
-The iPad keeps this channel connected while the vault is open and retries after
-a temporary Mac or network interruption. Local Canvas, Pencil and web work
-continue directly on iPad throughout that connection lifecycle. See
-[`docs/contracts/compute.md`](docs/contracts/compute.md).
+Canvas Drawing has no analytics or telemetry. Optional features cross these
+explicit boundaries:
 
-## Development
+| Feature | Access | What happens |
+| --- | --- | --- |
+| Drawing and Canvas | Active vault files through Obsidian | The plugin reads and writes the active `.canvas` while preserving native and unknown JSON fields. |
+| Codex | Installed executable outside the vault, a local child process, its network connection and temporary image files | The plugin finds your existing Codex installation and starts `codex app-server` in the vault root. Codex uses your OpenAI sign-in. The plugin accepts file changes only for the active Obsidian subject. Dropped images are removed when the plugin unloads. |
+| Web elements | Sandboxed iframe | Scripts run with `allow-scripts`, without same-origin, Node or Obsidian access. An authored element can still request a remote URL written into its own source. |
+| Jupyter | Installed executable outside the vault, a local child process, authenticated loopback server, selected `.venv` and user kernelspec | The plugin discovers or starts Jupyter, connects the environment you own and never manages its packages. |
+| iPad bridge | Approved WebRTC connection on the network | A public connection descriptor may sync with the vault; credentials, tokens and processes remain on the Mac. |
+
+## Documentation
+
+- [Drawing format](docs/contracts/drawing-format.md) — strokes, shapes,
+  connectors, SVG, grouping and card ownership.
+- [Interactive web elements](docs/contracts/web-embed.md) — sources, sandbox,
+  ports, routes and persisted state.
+- [Codex chat](docs/contracts/agent.md) — active context, images,
+  conversations, patch boundaries and verification.
+- [iPad and Mac](docs/contracts/compute.md) — discovery, trust, presence,
+  durable versions and offline behavior.
+- [Jupyter](docs/contracts/notebook.md) — environment ownership, kernels,
+  notebook state and mobile transport.
+- [Canvas host](docs/contracts/host.md) — native history, selection and the
+  Advanced Canvas boundary.
+
+<details>
+<summary><strong>Development and release</strong></summary>
+
+Development is restricted to the vault named `Canvas Drawing Lab`.
 
 ```bash
 pnpm install
@@ -302,14 +158,8 @@ pnpm check
 pnpm dev:install
 ```
 
-`pnpm dev:install` is restricted to the vault named `Canvas Drawing Lab`. Set
-`CANVAS_DRAWING_DEV_VAULT` when that vault is outside the default Obsidian
-folder. It links this checkout, verifies Advanced Canvas `6.5.0`, enables the
-required plugins and creates non-overwriting research fixtures. When Advanced
-Canvas is not already installed in the lab, point
-`ADVANCED_CANVAS_PLUGIN_DIR` to an existing `6.5.0` plugin directory.
-
-Live gates:
+Live gates drive the existing Lab renderer in the background without launching
+or focusing Obsidian:
 
 ```bash
 pnpm live:host
@@ -319,27 +169,16 @@ pnpm live:notebook
 pnpm live:web
 ```
 
-Keep the Lab vault open in Obsidian and continue working in another window.
-Live gates drive the Lab renderer through CDP without launching, activating or
-focusing Obsidian. They temporarily keep that background renderer unthrottled,
-restore its prior state afterward and fail if the Lab window receives focus.
-
-## Build and release
+Build and verify the Community artifacts with:
 
 ```bash
 pnpm build
 pnpm package
 ```
 
-The Community plugin archive contains exactly `main.js`, `manifest.json` and
-`styles.css`. Production output is minified, `main.js` is capped at 8.5 MB and includes the lazy mobile notebook
-runtime. Development builds also produce `notebook-vendor.cjs` so repeated
-desktop reloads reuse one Jupyter/Yjs constructor universe. The Community
-archive remains the standard three files above.
-Production installation uses a verified archive and is intentionally separate
-from the Lab workflow.
+The Community release contains exactly `main.js`, `manifest.json` and
+`styles.css`. GitHub Actions runs type checks, project and official Obsidian
+lint, tests, the production build, the mobile entry check and the release
+contract before publishing those assets.
 
-GitHub Actions runs type checks, both project and official Obsidian lint,
-tests, the production build, the mobile entry check and release-contract
-verification. A version tag must exactly equal `manifest.json`; after the gates
-pass, the workflow attests and publishes the three Community assets.
+</details>
