@@ -1,0 +1,10 @@
+{
+  "id": "canvas-drawing",
+  "name": "Canvas Drawing",
+  "version": "1.0.0",
+  "minAppVersion": "1.12.7",
+  "description": "Native Canvas drawing and Apple Pencil, vault-aware Codex, web surfaces, and reproducible Jupyter research across iPad and desktop.",
+  "author": "Amir Tlinov",
+  "authorUrl": "https://github.com/AmirTlinov",
+  "isDesktopOnly": false
+}

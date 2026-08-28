@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://canvas-drawing.local/schemas/canvas-web.schema.json",
+  "title": "Canvas Web Extension",
+  "description": "Schema 1 canvas-web payload stored on a native JSON Canvas text/file node or native edge.",
+  "oneOf": [
+    { "$ref": "#/$defs/nodeExtension" },
+    { "$ref": "#/$defs/edgeExtension" }
+  ],
+  "$defs": {
+    "vaultPath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?![A-Za-z]:/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*\\\\).+$"
+    },
+    "language": {
+      "enum": ["javascript", "typescript"]
+    },
+    "nodeExtension": {
+      "type": "object",
+      "required": ["schema", "source"],
+      "properties": {
+        "schema": { "const": 1 },
+        "presentation": { "enum": ["card", "widget"] },
+        "source": {
+          "oneOf": [
+            { "$ref": "#/$defs/inlineSource" },
+            { "$ref": "#/$defs/fileSource" }
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "inlineSource": {
+      "type": "object",
+      "required": ["kind", "html"],
+      "properties": {
+        "kind": { "const": "inline" },
+        "html": { "type": "string" },
+        "css": { "type": "string" },
+        "script": { "type": "string" },
+        "language": { "$ref": "#/$defs/language" }
+      },
+      "dependentRequired": {
+        "language": ["script"]
+      },
+      "additionalProperties": true
+    },
+    "fileScript": {
+      "type": "object",
+      "required": ["file", "language"],
+      "properties": {
+        "file": { "$ref": "#/$defs/vaultPath" },
+        "language": { "$ref": "#/$defs/language" }
+      },
+      "additionalProperties": true
+    },
+    "fileSource": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": { "const": "files" },
+        "html": { "$ref": "#/$defs/vaultPath" },
+        "css": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/vaultPath" }
+        },
+        "script": { "$ref": "#/$defs/fileScript" }
+      },
+      "additionalProperties": true
+    },
+    "edgeExtension": {
+      "type": "object",
+      "required": ["schema", "routes"],
+      "properties": {
+        "schema": { "const": 1 },
+        "routes": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/route" }
+        }
+      },
+      "additionalProperties": true
+    },
+    "endpoint": {
+      "type": "object",
+      "required": ["end", "port"],
+      "properties": {
+        "end": { "enum": ["from", "to"] },
+        "port": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": true
+    },
+    "route": {
+      "type": "object",
+      "required": ["source", "target"],
+      "properties": {
+        "source": { "$ref": "#/$defs/endpoint" },
+        "target": { "$ref": "#/$defs/endpoint" },
+        "delivery": { "enum": ["event", "state"] }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "source": { "properties": { "end": { "const": "from" } } },
+            "target": { "properties": { "end": { "const": "to" } } }
+          }
+        },
+        {
+          "properties": {
+            "source": { "properties": { "end": { "const": "to" } } },
+            "target": { "properties": { "end": { "const": "from" } } }
+          }
+        }
+      ],
+      "additionalProperties": true
+    }
+  }
+}

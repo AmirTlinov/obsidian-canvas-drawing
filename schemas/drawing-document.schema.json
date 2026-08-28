@@ -1,0 +1,825 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://canvas-drawing.local/schemas/drawing-document.schema.json",
+  "title": "Canvas Drawing Document",
+  "description": "Canvas Drawing schema 1 extension payload. Global documents live at metadata.canvas-drawing; card-local documents live at node.canvas-drawing and declare owner.",
+  "type": "object",
+  "required": ["schema", "elements"],
+  "properties": {
+    "schema": {
+      "const": 1
+    },
+    "owner": {
+      "description": "Native node ID for a card-local document. Omitted from metadata.canvas-drawing.",
+      "$ref": "#/$defs/id"
+    },
+    "elements": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          { "$ref": "#/$defs/strokeElement" },
+          { "$ref": "#/$defs/boundsShapeElement" },
+          { "$ref": "#/$defs/polylineShapeElement" },
+          { "$ref": "#/$defs/connectorElement" },
+          { "$ref": "#/$defs/dimensionElement" },
+          { "$ref": "#/$defs/angleElement" },
+          { "$ref": "#/$defs/svgElement" },
+          { "$ref": "#/$defs/unknownElement" }
+        ]
+      }
+    },
+    "extensions": {
+      "description": "Namespaced semantic state owned by Canvas features.",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^(?!\\s)[^\\u0000-\\u001F\\u007F]*\\S$"
+    },
+    "point": {
+      "type": "object",
+      "required": ["x", "y"],
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" }
+      },
+      "additionalProperties": false
+    },
+    "labelPosition": {
+      "description": "Normalized position inside unrotated bounds: top-left is 0,0 and bottom-right is 1,1.",
+      "type": "object",
+      "required": ["x", "y"],
+      "properties": {
+        "x": { "type": "number", "minimum": 0, "maximum": 1 },
+        "y": { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "strokePoint": {
+      "type": "object",
+      "required": ["x", "y"],
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "pressure": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "rect": {
+      "type": "object",
+      "required": ["x", "y", "width", "height"],
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "style": {
+      "type": "object",
+      "required": [
+        "stroke",
+        "strokeWidth",
+        "fill",
+        "opacity",
+        "dash",
+        "lineCap",
+        "lineJoin",
+        "markerStart",
+        "markerEnd",
+        "fontSize"
+      ],
+      "properties": {
+        "stroke": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "strokeWidth": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "fill": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            { "type": "null" }
+          ]
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "dash": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "lineCap": {
+          "enum": ["round", "square", "butt"]
+        },
+        "lineJoin": {
+          "enum": ["round", "bevel", "miter"]
+        },
+        "markerStart": {
+          "enum": ["none", "arrow", "dot"]
+        },
+        "markerEnd": {
+          "enum": ["none", "arrow", "dot"]
+        },
+        "fontSize": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "fontFamily": {
+          "type": "string",
+          "maxLength": 256
+        }
+      },
+      "additionalProperties": false
+    },
+    "nativeContainer": {
+      "type": "object",
+      "required": ["kind", "id"],
+      "properties": {
+        "kind": { "const": "native" },
+        "id": { "$ref": "#/$defs/id" }
+      },
+      "additionalProperties": false
+    },
+    "elementBase": {
+      "type": "object",
+      "required": ["id", "type", "plane", "zIndex", "style"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "type": { "type": "string" },
+        "plane": {
+          "enum": ["background", "foreground"]
+        },
+        "zIndex": {
+          "type": "integer"
+        },
+        "style": { "$ref": "#/$defs/style" },
+        "label": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "groupId": { "$ref": "#/$defs/id" },
+        "container": { "$ref": "#/$defs/nativeContainer" }
+      },
+      "if": { "required": ["container"] },
+      "then": {
+        "properties": {
+          "plane": { "const": "foreground" }
+        }
+      }
+    },
+    "elementTarget": {
+      "type": "object",
+      "required": ["kind", "id"],
+      "properties": {
+        "kind": {
+          "enum": ["drawing", "native"]
+        },
+        "id": { "$ref": "#/$defs/id" }
+      },
+      "additionalProperties": false
+    },
+    "binding": {
+      "type": "object",
+      "required": ["target", "anchor"],
+      "properties": {
+        "target": { "$ref": "#/$defs/elementTarget" },
+        "anchor": {
+          "enum": ["center", "top", "right", "bottom", "left"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "endpoint": {
+      "type": "object",
+      "required": ["point"],
+      "properties": {
+        "point": { "$ref": "#/$defs/point" },
+        "binding": { "$ref": "#/$defs/binding" }
+      },
+      "additionalProperties": false
+    },
+    "strokeGeometry": {
+      "type": "object",
+      "required": ["kind", "points"],
+      "properties": {
+        "kind": { "const": "stroke" },
+        "points": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/strokePoint" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "rectangleShapeGeometry": {
+      "type": "object",
+      "required": ["kind", "bounds", "rotation", "cornerRadius"],
+      "properties": {
+        "kind": { "const": "shape" },
+        "bounds": { "$ref": "#/$defs/rect" },
+        "rotation": { "type": "number" },
+        "cornerRadius": { "type": "number", "minimum": 0, "maximum": 0.5 }
+      },
+      "additionalProperties": false
+    },
+    "ellipseShapeGeometry": {
+      "type": "object",
+      "required": ["kind", "bounds", "rotation", "innerRadius", "rings"],
+      "properties": {
+        "kind": { "const": "shape" },
+        "bounds": { "$ref": "#/$defs/rect" },
+        "rotation": { "type": "number" },
+        "innerRadius": { "type": "number", "minimum": 0.05, "maximum": 0.95 },
+        "rings": { "type": "integer", "minimum": 0, "maximum": 64 }
+      },
+      "additionalProperties": false
+    },
+    "diamondShapeGeometry": {
+      "type": "object",
+      "required": ["kind", "bounds", "rotation", "waist", "cornerRadius"],
+      "properties": {
+        "kind": { "const": "shape" },
+        "bounds": { "$ref": "#/$defs/rect" },
+        "rotation": { "type": "number" },
+        "waist": { "type": "number", "minimum": 0, "maximum": 1 },
+        "cornerRadius": { "type": "number", "minimum": 0, "maximum": 0.5 }
+      },
+      "additionalProperties": false
+    },
+    "triangleShapeGeometry": {
+      "type": "object",
+      "required": ["kind", "bounds", "rotation", "vertices", "cornerRadius"],
+      "properties": {
+        "kind": { "const": "shape" },
+        "bounds": { "$ref": "#/$defs/rect" },
+        "rotation": { "type": "number" },
+        "vertices": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "allOf": [
+              { "$ref": "#/$defs/point" },
+              {
+                "properties": {
+                  "x": { "minimum": 0, "maximum": 1 },
+                  "y": { "minimum": 0, "maximum": 1 }
+                }
+              }
+            ]
+          }
+        },
+        "cornerRadius": { "type": "number", "minimum": 0, "maximum": 0.5 }
+      },
+      "additionalProperties": false
+    },
+    "hexagonShapeGeometry": {
+      "type": "object",
+      "required": ["kind", "bounds", "rotation", "inset", "sides", "cornerRadius"],
+      "properties": {
+        "kind": { "const": "shape" },
+        "bounds": { "$ref": "#/$defs/rect" },
+        "rotation": { "type": "number" },
+        "inset": { "type": "number", "minimum": 0, "maximum": 0.5 },
+        "sides": { "type": "integer", "minimum": 3, "maximum": 32 },
+        "cornerRadius": { "type": "number", "minimum": 0, "maximum": 0.5 }
+      },
+      "additionalProperties": false
+    },
+    "parallelogramShapeGeometry": {
+      "type": "object",
+      "required": ["kind", "bounds", "rotation", "skew", "verticalSkew", "cornerRadius"],
+      "properties": {
+        "kind": { "const": "shape" },
+        "bounds": { "$ref": "#/$defs/rect" },
+        "rotation": { "type": "number" },
+        "skew": { "type": "number", "minimum": -0.45, "maximum": 0.45 },
+        "verticalSkew": { "type": "number", "minimum": -0.45, "maximum": 0.45 },
+        "cornerRadius": { "type": "number", "minimum": 0, "maximum": 0.5 }
+      },
+      "additionalProperties": false
+    },
+    "cylinderShapeGeometry": {
+      "type": "object",
+      "required": ["kind", "bounds", "rotation", "capRatio", "levels"],
+      "properties": {
+        "kind": { "const": "shape" },
+        "bounds": { "$ref": "#/$defs/rect" },
+        "rotation": { "type": "number" },
+        "capRatio": { "type": "number", "minimum": 0, "maximum": 0.5 },
+        "levels": { "type": "integer", "minimum": 0, "maximum": 32 }
+      },
+      "additionalProperties": false
+    },
+    "cycleShapeGeometry": {
+      "type": "object",
+      "required": ["kind", "bounds", "rotation", "gapAngle", "direction"],
+      "properties": {
+        "kind": { "const": "shape" },
+        "bounds": { "$ref": "#/$defs/rect" },
+        "rotation": { "type": "number" },
+        "gapAngle": { "type": "number", "minimum": 1, "maximum": 90 },
+        "direction": { "enum": ["clockwise", "counterclockwise"] }
+      },
+      "additionalProperties": false
+    },
+    "axisShapeGeometry": {
+      "type": "object",
+      "required": ["kind", "bounds", "rotation", "tickStep"],
+      "properties": {
+        "kind": { "const": "shape" },
+        "bounds": { "$ref": "#/$defs/rect" },
+        "rotation": { "type": "number" },
+        "tickStep": { "type": "number", "minimum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "waveDetail": {
+      "type": "object",
+      "required": ["amplitude", "shift"],
+      "properties": {
+        "amplitude": { "type": "number", "minimum": 0, "maximum": 1 },
+        "shift": {
+          "type": "number",
+          "minimum": -180,
+          "exclusiveMaximum": 180
+        }
+      },
+      "additionalProperties": false
+    },
+    "waveShapeGeometry": {
+      "type": "object",
+      "required": [
+        "kind",
+        "bounds",
+        "rotation",
+        "cycles",
+        "phase",
+        "details"
+      ],
+      "properties": {
+        "kind": { "const": "shape" },
+        "bounds": { "$ref": "#/$defs/rect" },
+        "rotation": { "type": "number" },
+        "cycles": { "type": "integer", "minimum": 1, "maximum": 64 },
+        "phase": { "type": "number", "minimum": 0, "exclusiveMaximum": 360 },
+        "details": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": { "$ref": "#/$defs/waveDetail" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "arcShapeGeometry": {
+      "type": "object",
+      "required": ["kind", "bounds", "rotation", "startAngle", "sweepAngle", "innerRadius", "rings"],
+      "properties": {
+        "kind": { "const": "shape" },
+        "bounds": { "$ref": "#/$defs/rect" },
+        "rotation": { "type": "number" },
+        "startAngle": { "type": "number", "minimum": 0, "exclusiveMaximum": 360 },
+        "sweepAngle": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 360 },
+        "innerRadius": { "type": "number", "minimum": 0.05, "maximum": 0.95 },
+        "rings": { "type": "integer", "minimum": 0, "maximum": 64 }
+      },
+      "additionalProperties": false
+    },
+    "braceShapeGeometry": {
+      "type": "object",
+      "required": ["kind", "bounds", "rotation", "variant", "orientation", "depth", "center"],
+      "properties": {
+        "kind": { "const": "shape" },
+        "bounds": { "$ref": "#/$defs/rect" },
+        "rotation": { "type": "number" },
+        "variant": { "enum": ["curly", "square"] },
+        "orientation": { "enum": ["vertical", "horizontal"] },
+        "depth": { "type": "number", "minimum": 0.05, "maximum": 1 },
+        "center": { "type": "number", "minimum": 0.1, "maximum": 0.9 }
+      },
+      "additionalProperties": false
+    },
+    "polylineGeometry": {
+      "type": "object",
+      "required": ["kind", "points", "closed"],
+      "properties": {
+        "kind": { "const": "polyline" },
+        "points": {
+          "type": "array",
+          "minItems": 2,
+          "items": { "$ref": "#/$defs/point" }
+        },
+        "closed": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "connectorCurveControl": {
+      "type": "object",
+      "required": ["level", "index", "amplitude"],
+      "properties": {
+        "level": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20,
+          "description": "Dyadic refinement depth: 1 is 1/2, 2 contains 1/4 and 3/4, and so on."
+        },
+        "index": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Odd numerator of index / 2^level. Every non-root control requires its parent."
+        },
+        "amplitude": {
+          "type": "number",
+          "description": "Signed world-space displacement along the chord normal, relative to ancestor controls."
+        }
+      },
+      "additionalProperties": false
+    },
+    "connectorCurve": {
+      "type": "object",
+      "required": ["kind", "controls"],
+      "properties": {
+        "kind": { "const": "multiscale" },
+        "controls": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/connectorCurveControl" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "connectorGeometry": {
+      "type": "object",
+      "required": ["kind", "start", "end", "waypoints"],
+      "properties": {
+        "kind": { "const": "connector" },
+        "start": { "$ref": "#/$defs/endpoint" },
+        "end": { "$ref": "#/$defs/endpoint" },
+        "waypoints": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/point" }
+        },
+        "curve": { "$ref": "#/$defs/connectorCurve" }
+      },
+      "allOf": [
+        {
+          "if": { "required": ["curve"] },
+          "then": {
+            "properties": {
+              "waypoints": { "maxItems": 0 }
+            }
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "dimensionGeometry": {
+      "type": "object",
+      "required": ["kind", "start", "end", "offset"],
+      "properties": {
+        "kind": { "const": "dimension" },
+        "start": { "$ref": "#/$defs/endpoint" },
+        "end": { "$ref": "#/$defs/endpoint" },
+        "offset": { "type": "number" }
+      },
+      "additionalProperties": false
+    },
+    "angleGeometry": {
+      "type": "object",
+      "required": ["kind", "vertex", "start", "end", "radius"],
+      "properties": {
+        "kind": { "const": "angle" },
+        "vertex": { "$ref": "#/$defs/endpoint" },
+        "start": { "$ref": "#/$defs/endpoint" },
+        "end": { "$ref": "#/$defs/endpoint" },
+        "radius": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "svgGeometry": {
+      "type": "object",
+      "required": ["kind", "bounds", "rotation"],
+      "properties": {
+        "kind": { "const": "svg" },
+        "bounds": { "$ref": "#/$defs/rect" },
+        "rotation": { "type": "number" }
+      },
+      "additionalProperties": false
+    },
+    "strokeElement": {
+      "allOf": [
+        { "$ref": "#/$defs/elementBase" },
+        {
+          "type": "object",
+          "required": ["brush", "geometry"],
+          "properties": {
+            "type": { "const": "stroke" },
+            "brush": { "enum": ["pen", "marker"] },
+            "geometry": { "$ref": "#/$defs/strokeGeometry" }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "boundsShapeElement": {
+      "oneOf": [
+        {
+          "allOf": [
+            { "$ref": "#/$defs/elementBase" },
+            {
+              "type": "object",
+              "required": ["shape", "geometry"],
+              "properties": {
+                "type": { "const": "shape" },
+                "labelPosition": { "$ref": "#/$defs/labelPosition" }
+              },
+              "oneOf": [
+                {
+                  "properties": {
+                    "shape": { "enum": ["rectangle", "rounded-rectangle"] },
+                    "geometry": { "$ref": "#/$defs/rectangleShapeGeometry" }
+                  }
+                },
+                {
+                  "properties": {
+                    "shape": { "const": "ellipse" },
+                    "geometry": { "$ref": "#/$defs/ellipseShapeGeometry" }
+                  }
+                },
+                {
+                  "properties": {
+                    "shape": { "const": "diamond" },
+                    "geometry": { "$ref": "#/$defs/diamondShapeGeometry" }
+                  }
+                },
+                {
+                  "properties": {
+                    "shape": { "const": "triangle" },
+                    "geometry": { "$ref": "#/$defs/triangleShapeGeometry" }
+                  }
+                },
+                {
+                  "properties": {
+                    "shape": { "const": "hexagon" },
+                    "geometry": { "$ref": "#/$defs/hexagonShapeGeometry" }
+                  }
+                },
+                {
+                  "properties": {
+                    "shape": { "const": "parallelogram" },
+                    "geometry": { "$ref": "#/$defs/parallelogramShapeGeometry" }
+                  }
+                },
+                {
+                  "properties": {
+                    "shape": { "const": "cylinder" },
+                    "geometry": { "$ref": "#/$defs/cylinderShapeGeometry" }
+                  }
+                },
+                {
+                  "properties": {
+                    "shape": { "const": "cycle" },
+                    "geometry": { "$ref": "#/$defs/cycleShapeGeometry" }
+                  }
+                }
+              ]
+            }
+          ],
+          "unevaluatedProperties": false
+        },
+        {
+          "allOf": [
+            { "$ref": "#/$defs/elementBase" },
+            {
+              "type": "object",
+              "required": ["shape", "geometry"],
+              "properties": {
+                "type": { "const": "shape" },
+                "labelPosition": { "$ref": "#/$defs/labelPosition" },
+                "shape": { "const": "axis" },
+                "geometry": { "$ref": "#/$defs/axisShapeGeometry" }
+              }
+            }
+          ],
+          "unevaluatedProperties": false
+        },
+        {
+          "allOf": [
+            { "$ref": "#/$defs/elementBase" },
+            {
+              "type": "object",
+              "required": ["shape", "geometry"],
+              "properties": {
+                "type": { "const": "shape" },
+                "labelPosition": { "$ref": "#/$defs/labelPosition" },
+                "shape": { "const": "wave" },
+                "geometry": { "$ref": "#/$defs/waveShapeGeometry" }
+              }
+            }
+          ],
+          "unevaluatedProperties": false
+        },
+        {
+          "allOf": [
+            { "$ref": "#/$defs/elementBase" },
+            {
+              "type": "object",
+              "required": ["shape", "geometry"],
+              "properties": {
+                "type": { "const": "shape" },
+                "labelPosition": { "$ref": "#/$defs/labelPosition" },
+                "shape": { "const": "arc" },
+                "geometry": { "$ref": "#/$defs/arcShapeGeometry" }
+              }
+            }
+          ],
+          "unevaluatedProperties": false
+        },
+        {
+          "allOf": [
+            { "$ref": "#/$defs/elementBase" },
+            {
+              "type": "object",
+              "required": ["shape", "geometry"],
+              "properties": {
+                "type": { "const": "shape" },
+                "labelPosition": { "$ref": "#/$defs/labelPosition" },
+                "shape": { "const": "brace" },
+                "geometry": { "$ref": "#/$defs/braceShapeGeometry" }
+              }
+            }
+          ],
+          "unevaluatedProperties": false
+        }
+      ]
+    },
+    "polylineShapeElement": {
+      "allOf": [
+        { "$ref": "#/$defs/elementBase" },
+        {
+          "type": "object",
+          "required": ["shape", "geometry"],
+          "properties": {
+            "type": { "const": "shape" },
+            "shape": { "const": "polyline" },
+            "geometry": { "$ref": "#/$defs/polylineGeometry" }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "connectorElement": {
+      "allOf": [
+        { "$ref": "#/$defs/elementBase" },
+        {
+          "type": "object",
+          "required": ["routing", "geometry"],
+          "properties": {
+            "type": { "const": "connector" },
+            "routing": {
+              "enum": ["straight", "orthogonal"]
+            },
+            "geometry": { "$ref": "#/$defs/connectorGeometry" }
+          }
+        },
+        {
+          "if": {
+            "required": ["geometry"],
+            "properties": {
+              "geometry": { "required": ["curve"] }
+            }
+          },
+          "then": {
+            "properties": {
+              "routing": { "const": "straight" }
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "dimensionElement": {
+      "allOf": [
+        { "$ref": "#/$defs/elementBase" },
+        {
+          "type": "object",
+          "required": ["geometry", "unit", "scale", "precision"],
+          "properties": {
+            "type": { "const": "dimension" },
+            "geometry": { "$ref": "#/$defs/dimensionGeometry" },
+            "unit": {
+              "type": "string",
+              "maxLength": 32
+            },
+            "scale": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Displayed units per world unit; displayed length equals world length multiplied by this scale."
+            },
+            "precision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 12
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "angleElement": {
+      "allOf": [
+        { "$ref": "#/$defs/elementBase" },
+        {
+          "type": "object",
+          "required": ["geometry", "unit", "precision"],
+          "properties": {
+            "type": { "const": "angle" },
+            "geometry": { "$ref": "#/$defs/angleGeometry" },
+            "unit": {
+              "enum": ["degrees", "radians"]
+            },
+            "precision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 12
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "svgElement": {
+      "allOf": [
+        { "$ref": "#/$defs/elementBase" },
+        {
+          "type": "object",
+          "required": ["content", "geometry"],
+          "properties": {
+            "type": { "const": "svg" },
+            "content": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000000,
+              "description": "One complete declarative SVG document. Native clock-based animate, animateTransform, animateMotion and set elements are part of this drawing."
+            },
+            "geometry": { "$ref": "#/$defs/svgGeometry" }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "unknownElement": {
+      "type": "object",
+      "required": ["id", "type"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "type": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "not": {
+        "properties": {
+          "type": {
+            "enum": ["stroke", "shape", "connector", "dimension", "angle", "svg"]
+          }
+        },
+        "required": ["type"]
+      },
+      "additionalProperties": true
+    }
+  }
+}
