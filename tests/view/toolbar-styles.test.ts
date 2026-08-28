@@ -21,6 +21,16 @@ describe("mobile toolbar layout", () => {
   });
 });
 
+describe("native widget presentation", () => {
+  it("removes the file label together with card chrome", () => {
+    const label = declarationsFor(
+      ".canvas-drawing-native-widget-node > .canvas-node-label"
+    );
+
+    expect(label.get("display")).toBe("none");
+  });
+});
+
 function declarationsFor(selector: string): Map<string, string> {
   const declarations = new Map<string, string>();
   postcss.parse(styles).walkRules((rule) => {

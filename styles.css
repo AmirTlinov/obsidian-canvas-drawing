@@ -1125,6 +1125,10 @@
   box-shadow: none !important;
 }
 
+.canvas-drawing-native-widget-node > .canvas-node-label {
+  display: none;
+}
+
 .canvas-drawing-native-widget-container {
   z-index: 21;
   border-color: transparent !important;
