@@ -167,11 +167,13 @@ describe("MacJupyterProxy", () => {
     }
     socket.dispatchEvent(new MessageEvent("message", { data: "late" }));
     socket.dispatchEvent(new Event("error"));
-    socket.dispatchEvent(new CloseEvent("close", {
-      code: 1000,
-      reason: "closed",
-      wasClean: true
-    }));
+    const closeEvent = new Event("close");
+    Object.defineProperties(closeEvent, {
+      code: { value: 1000 },
+      reason: { value: "closed" },
+      wasClean: { value: true }
+    });
+    socket.dispatchEvent(closeEvent);
     await Promise.resolve();
 
     expect(emit).not.toHaveBeenCalled();
